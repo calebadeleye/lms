@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { OrderStatus } from '@/lib/commerce-types';
 import { formatPrice } from '@/lib/learning-types';
 
@@ -20,6 +21,17 @@ export function CheckoutStatus({
   const [order, setOrder] = useState<OrderStatus | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [notFound, setNotFound] = useState(false);
+  const router = useRouter();
+
+  // A confirmed course purchase goes straight to the course; the short pause
+  // is just long enough to read that the payment went through.
+  const coursePath = order?.status === 'paid' && order.course_slug ? `/courses/${order.course_slug}?enrolled=1` : null;
+
+  useEffect(() => {
+    if (!coursePath) return;
+    const timer = setTimeout(() => router.replace(coursePath), 2000);
+    return () => clearTimeout(timer);
+  }, [coursePath, router]);
 
   useEffect(() => {
     if (!orderId) return;
@@ -57,6 +69,17 @@ export function CheckoutStatus({
     return () => clearTimeout(timer);
   }, [order, attempts]);
 
+  if (orderId && notFound && !isAuthenticated) {
+    return (
+      <StatusCard
+        icon="📧"
+        title="Log in to continue"
+        message="If your payment went through, we'll email you a link to start your course. You can also log in and open My Courses."
+        action={{ href: '/login?redirect=/my/courses', label: 'Log in' }}
+      />
+    );
+  }
+
   if (!orderId || notFound) {
     return (
       <StatusCard
@@ -69,6 +92,17 @@ export function CheckoutStatus({
 
   if (!order) {
     return <StatusCard icon="⏳" title="Checking your payment…" message="This will just take a moment." />;
+  }
+
+  if (coursePath) {
+    return (
+      <StatusCard
+        icon="✅"
+        title="Payment successful"
+        message={`You paid ${formatPrice(order.total_cents, order.currency)}. Taking you to your course — we've also emailed you the link.`}
+        action={{ href: coursePath, label: 'Start course now' }}
+      />
+    );
   }
 
   if (order.status === 'paid') {
@@ -95,7 +129,11 @@ export function CheckoutStatus({
         <StatusCard
           icon="⏳"
           title="Still confirming your payment"
-          message="This is taking longer than usual. It will finish automatically — check My Orders shortly."
+          message={
+            order.items[0]?.itemable_type === 'course'
+              ? "This is taking longer than usual. It will finish automatically, and we'll email you as soon as your payment is confirmed."
+              : 'This is taking longer than usual. It will finish automatically — check My Orders shortly.'
+          }
           action={{ href: '/my/orders', label: 'Go to My Orders' }}
         />
       );

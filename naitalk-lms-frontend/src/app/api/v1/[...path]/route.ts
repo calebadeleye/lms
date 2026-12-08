@@ -24,6 +24,13 @@ async function forward(request: NextRequest, segments: string[]) {
   const idempotencyKey = request.headers.get('idempotency-key');
   if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey);
 
+  // Payment webhooks arrive here too, and the backend rejects any that lack
+  // the provider's signature header — pass it through untouched.
+  for (const name of ['x-paystack-signature', 'verif-hash']) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+
   if (session.token) {
     headers.set('Authorization', `Bearer ${session.token}`);
   }

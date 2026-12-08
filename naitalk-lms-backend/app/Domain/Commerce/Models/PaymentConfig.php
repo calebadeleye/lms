@@ -80,6 +80,11 @@ class PaymentConfig extends Model
      * /webhooks/{provider}/{webhookToken} and WebhookController. */
     public function webhookUrl(): string
     {
-        return url("/api/v1/webhooks/{$this->provider}/{$this->webhook_token}");
+        // Not url(): that takes the host of the current request, which behind
+        // the Next.js proxy is the internal 127.0.0.1 address — a webhook URL
+        // the provider could never reach. The public site proxies /api/v1.
+        $publicUrl = rtrim((string) config('services.frontend.url'), '/');
+
+        return "{$publicUrl}/api/v1/webhooks/{$this->provider}/{$this->webhook_token}";
     }
 }

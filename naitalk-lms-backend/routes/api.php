@@ -29,6 +29,7 @@ use App\Domain\Learning\Http\Controllers\QuizAttemptController;
 use App\Domain\Learning\Http\Controllers\QuizController;
 use App\Domain\Learning\Http\Controllers\ReviewController;
 use App\Domain\Learning\Http\Controllers\WishlistController;
+use App\Domain\Marketing\Http\Controllers\AssessmentLeadController;
 use App\Domain\Membership\Http\Controllers\MembershipPlanController;
 use App\Domain\Site\Http\Controllers\TestimonialController;
 use Illuminate\Support\Facades\Route;
@@ -51,10 +52,11 @@ Route::get('/course-assets/{courseId}/{filename}', [CourseAssetController::class
     ->where('filename', 'thumbnail\.[a-zA-Z0-9]+');
 
 // Named `verification.verify` to match what Laravel's VerifyEmail
-// notification generates via route(). Signed, so the middleware validates
-// the URL hasn't been tampered with.
+// notification generates via route(). Signed (path + query only — see
+// AppServiceProvider::boot(), the host is never part of the signature), so
+// the middleware validates the URL hasn't been tampered with.
 Route::get('/auth/verify-email/{id}/{hash}', [AuthController::class, 'verifyEmail'])
-    ->middleware('signed')
+    ->middleware('signed:relative')
     ->name('verification.verify');
 
 // Public — invitee has no account yet (or isn't logged in).
@@ -119,6 +121,10 @@ Route::get('/courses', [CourseController::class, 'index']);
 Route::get('/courses/{courseId}/reviews', [ReviewController::class, 'index'])->whereNumber('courseId');
 
 Route::get('/membership-plans', [MembershipPlanController::class, 'index']);
+
+// Public — the free personality assessment opt-in (rate-limited per email
+// inside the controller; see its docblock for why not per IP).
+Route::post('/assessment-leads', [AssessmentLeadController::class, 'store']);
 Route::get('/testimonials', [TestimonialController::class, 'index']);
 Route::get('/coaches', [CoachController::class, 'index']);
 Route::get('/coaches/{coachId}', [CoachController::class, 'show']);
@@ -142,6 +148,7 @@ Route::middleware('optional-auth')->group(function () {
 */
 Route::middleware(['auth:sanctum', 'verified', 'approved'])->group(function () {
     Route::post('/courses/{courseId}/enrol', [CourseController::class, 'enrol']);
+    Route::post('/courses/{courseId}/personality-type', [EnrolmentController::class, 'selectPersonalityType']);
     Route::post('/courses/{courseId}/reviews', [ReviewController::class, 'store']);
     Route::delete('/reviews/{reviewId}', [ReviewController::class, 'destroy']);
 
@@ -233,6 +240,9 @@ Route::prefix('admin')->middleware('auth:sanctum')->group(function () {
         Route::post('/assignment-submissions/{submissionId}/grade', [AssignmentController::class, 'grade']);
 
         Route::get('/students', [AdminStudentController::class, 'index']);
+        Route::get('/assessment-leads', [AssessmentLeadController::class, 'index']);
+        Route::get('/assessment-leads/export', [AssessmentLeadController::class, 'export']);
+        Route::get('/assessment-leads/export-excel', [AssessmentLeadController::class, 'exportExcel']);
         Route::delete('/students/{userId}', [AdminStudentController::class, 'destroy']);
         Route::post('/students/{userId}/reactivate', [AdminStudentController::class, 'reactivate']);
     });

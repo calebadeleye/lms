@@ -89,7 +89,7 @@ export function RegisterForm() {
 
       if (!res.ok || !body) {
         const bodyErrors = body?.errors ?? null;
-        setErrors(bodyErrors ?? { email: ['Something went wrong. Please try again.'] });
+        setErrors(bodyErrors ?? { email: ['We couldn\'t complete this right now. Please try again in a moment — if you\'ve already registered with this email, log in instead.'] });
         // Validation failures for acknowledgement/account fields mean those
         // earlier steps need another look, not the welcome step we're on.
         if (bodyErrors && REQUIREMENTS.some((r) => bodyErrors[r.key])) {
@@ -232,7 +232,7 @@ export function RegisterForm() {
                 id="password"
                 type="password"
                 required
-                minLength={10}
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-[var(--brand-primary)] focus:outline-none"

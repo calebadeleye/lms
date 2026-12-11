@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 /**
  * Seeds the "Find Your Career Fit" course (the Career FIT™ framework), a
- * paid course at ₦2,500 (BOT asked for a price so learners take it
+ * paid course at ₦2,650 (BOT asked for a price so learners take it
  * seriously) — the one course in the catalogue now that the placeholder HR
  * course set has been removed (see InstructorAndTestimonialSeeder). Run
  * standalone with:
@@ -52,9 +52,9 @@ class CareerFitCourseSeeder extends Seeder
                 "Your future shouldn't be determined by chance—it should be shaped by clarity. This course will empower you to stop guessing, start discovering, and confidently pursue a career that reflects your strengths, personality, and purpose. Because when you find the right fit, you don't just build a career—you build a life of impact, fulfillment, and lasting success.",
             'status' => 'published',
             'pricing_type' => 'paid',
-            // Kobo, not naira: 250_000 = ₦2,500. Keep in sync with the
-            // 2026_10_02_000001 data migration that re-prices the live row.
-            'price_cents' => 250_000,
+            // Kobo, not naira: 265_000 = ₦2,650. Keep in sync with the
+            // 2026_10_15_000001 data migration that re-prices the live row.
+            'price_cents' => 265_000,
             'currency' => 'NGN',
             'difficulty_level' => 'beginner',
             'certificate_enabled' => true,
@@ -67,8 +67,8 @@ class CareerFitCourseSeeder extends Seeder
 
         $moduleIndex = 0;
 
-        // Module 0: framework overview
-        $intro = $course->modules()->create(['title' => 'About This Course', 'sort_order' => $moduleIndex++]);
+        // Introduction (unnumbered — not one of the course's modules): framework overview
+        $intro = $course->modules()->create(['title' => 'Introduction', 'is_introduction' => true, 'sort_order' => $moduleIndex++]);
         $intro->lessons()->create([
             'title' => 'Welcome to the Career FIT™ Framework',
             'type' => 'rich_text',
@@ -85,8 +85,8 @@ class CareerFitCourseSeeder extends Seeder
             'sort_order' => 0,
         ]);
 
-        // Module 1: Part One - Personality Assessment
-        $partOne = $course->modules()->create(['title' => 'Part One: Personality Assessment – Discover Who You Are', 'sort_order' => $moduleIndex++]);
+        // Module 1: Why This Matters
+        $partOne = $course->modules()->create(['title' => 'Why This Matters', 'sort_order' => $moduleIndex++]);
         $partOne->lessons()->create([
             'title' => 'Why This Matters',
             'type' => 'rich_text',
@@ -108,11 +108,13 @@ class CareerFitCourseSeeder extends Seeder
             'is_mandatory' => true,
             'sort_order' => 0,
         ]);
-        $partOne->lessons()->create([
-            'title' => 'Learning Objectives & Outcomes',
+        // Module 2: Understanding Your Personality
+        $understanding = $course->modules()->create(['title' => 'Understanding Your Personality', 'sort_order' => $moduleIndex++]);
+        $understanding->lessons()->create([
+            'title' => 'Understanding Your Personality: Learning Objectives & Outcomes',
             'type' => 'rich_text',
             'content' => ['body' =>
-                "Learning Objectives\n\nBy the end of Part One, you will be able to:\n".
+                "Learning Objectives\n\nBy the end of this module, you will be able to:\n".
                 "- Understand your personality profile\n".
                 "- Identify your strengths and development areas\n".
                 "- Recognize your values and intrinsic motivators\n".
@@ -125,13 +127,39 @@ class CareerFitCourseSeeder extends Seeder
                 "- Increased self-awareness for informed career decisions",
             ],
             'is_mandatory' => true,
-            'sort_order' => 1,
+            'sort_order' => 0,
         ]);
 
-        // Module 2: Part Two - Career Mapping
-        $partTwo = $course->modules()->create(['title' => 'Part Two: Career Mapping – Design Your Future', 'sort_order' => $moduleIndex++]);
+        // Module 3: Discover Your Personality Type. Each lesson is
+        // one personality type's video, tagged with its code — the learner
+        // picks theirs (POST /courses/{id}/personality-type) and only that
+        // one lesson is ever shown to them (see CourseController::show()).
+        // Real content has 16 MBTI types; seeding 2 representative ones here
+        // keeps fresh/staging environments fast while covering the feature.
+        // The module opens with an introduction video (no type code, so
+        // everyone sees it) before the learner picks their type.
+        $personalityTypes = $course->modules()->create(['title' => 'Discover Your Personality Type', 'sort_order' => $moduleIndex++]);
+        $personalityTypes->lessons()->create([
+            'title' => 'Matching Personality to Careers',
+            'type' => 'video',
+            'video_path' => 'https://drive.google.com/file/d/1B0XHj-NMrTZCRMoJoWg84Py5Iu4oIJt_/view',
+            'is_mandatory' => true,
+            'sort_order' => 0,
+        ]);
+        foreach (['INTJ', 'ENFP'] as $index => $code) {
+            $personalityTypes->lessons()->create([
+                'title' => "Personality Type: {$code}",
+                'type' => 'video',
+                'personality_type_code' => $code,
+                'is_mandatory' => true,
+                'sort_order' => $index + 1,
+            ]);
+        }
+
+        // Module 4: Career Mapping
+        $partTwo = $course->modules()->create(['title' => 'Career Mapping: Build Your Career Road Map', 'sort_order' => $moduleIndex++]);
         $partTwo->lessons()->create([
-            'title' => 'Why This Matters',
+            'title' => 'Career Mapping: Why This Matters',
             'type' => 'rich_text',
             'content' => ['body' =>
                 "Self-awareness is only the beginning.\n\n".
@@ -152,7 +180,7 @@ class CareerFitCourseSeeder extends Seeder
             'sort_order' => 0,
         ]);
         $partTwo->lessons()->create([
-            'title' => 'Learning Objectives & Outcomes',
+            'title' => 'Career Mapping: Build Your Career Road Map',
             'type' => 'rich_text',
             'content' => ['body' =>
                 "Learning Objectives\n\nBy the end of Part Two, you will be able to:\n".
@@ -167,42 +195,6 @@ class CareerFitCourseSeeder extends Seeder
                 "- A practical action plan for achieving those goals\n".
                 "- Greater confidence in your career direction\n".
                 "- A roadmap for continuous professional growth",
-            ],
-            'is_mandatory' => true,
-            'sort_order' => 1,
-        ]);
-
-        // Module 3: wrap-up
-        $wrapUp = $course->modules()->create(['title' => 'Course Summary & Promise', 'sort_order' => $moduleIndex++]);
-        $wrapUp->lessons()->create([
-            'title' => 'Overall Course Objectives & Outcomes',
-            'type' => 'rich_text',
-            'content' => ['body' =>
-                "Overall Course Objectives\n\nAt the end of this course, you will be able to:\n".
-                "- Develop deep self-awareness through personality and strengths assessment.\n".
-                "- Understand how your personality, values, and interests influence career success.\n".
-                "- Identify careers that align with your unique strengths and aspirations.\n".
-                "- Create a personalized career roadmap with clear milestones.\n".
-                "- Make informed career decisions based on evidence rather than assumptions.\n".
-                "- Build confidence to pursue opportunities that align with your purpose.\n".
-                "- Develop a strategy for continuous learning and career growth in a dynamic workplace.\n\n".
-                "Overall Course Outcomes\n\nUpon successful completion of this course, you will have:\n".
-                "- A clear understanding of your personality, strengths, values, and purpose.\n".
-                "- Confidence in choosing a career that aligns with who you are.\n".
-                "- A personalized Career Fit Profile to guide your career decisions.\n".
-                "- A practical Career Mapping Blueprint with actionable next steps.\n".
-                "- Greater clarity about your professional direction and long-term aspirations.\n".
-                "- The knowledge and tools to make intentional, purpose-driven career decisions with confidence.",
-            ],
-            'is_mandatory' => true,
-            'sort_order' => 0,
-        ]);
-        $wrapUp->lessons()->create([
-            'title' => 'Course Promise',
-            'type' => 'rich_text',
-            'content' => ['body' =>
-                "Your future shouldn't be determined by chance—it should be shaped by clarity.\n\n".
-                "This course will empower you to stop guessing, start discovering, and confidently pursue a career that reflects your strengths, personality, and purpose. Because when you find the right fit, you don't just build a career—you build a life of impact, fulfillment, and lasting success.",
             ],
             'is_mandatory' => true,
             'sort_order' => 1,

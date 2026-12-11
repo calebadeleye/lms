@@ -42,6 +42,15 @@ return [
         ],
     ],
 
+    // The free personality assessment opt-in (AssessmentLeadController).
+    'free_assessment' => [
+        'url' => env('FREE_ASSESSMENT_URL', 'https://www.16personalities.com/free-personality-test'),
+        // The paid course the email invites people to enrol in.
+        'course_slug' => env('FREE_ASSESSMENT_COURSE_SLUG', 'find-your-career-fit'),
+        // Who is emailed (with an updated Excel file) for each new sign-up.
+        'notify_email' => env('FREE_ASSESSMENT_NOTIFY_EMAIL', 'info@hrgemscoachnetwork.com'),
+    ],
+
     'frontend' => [
         'url' => env('FRONTEND_URL', 'http://localhost:3000'),
         'internal_secret' => env('FRONTEND_INTERNAL_SECRET'),

@@ -12,6 +12,8 @@ export interface OrderStatus {
   total_cents: number;
   currency: string;
   items: OrderItem[];
+  /** Set on course orders by the authenticated status check. */
+  course_slug?: string | null;
 }
 
 export interface PaymentConfig {

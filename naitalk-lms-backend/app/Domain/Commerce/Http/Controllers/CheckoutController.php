@@ -242,6 +242,8 @@ class CheckoutController extends Controller
             'total_cents' => $order->total_cents,
             'currency' => $order->currency,
             'items' => $order->items,
+            // Where the callback page sends a course buyer next.
+            'course_slug' => Course::whereKey($order->items->firstWhere('itemable_type', 'course')?->itemable_id)->value('slug'),
         ]]);
     }
 }

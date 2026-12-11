@@ -8,6 +8,7 @@ use App\Domain\Commerce\Models\Order;
 use App\Domain\Commerce\Models\Payment;
 use App\Domain\Commerce\Models\PaymentAllocation;
 use App\Domain\Commerce\Models\PaymentConfig;
+use App\Domain\Commerce\Notifications\CoursePurchasedNotification;
 use App\Domain\Identity\Models\MembershipApplication;
 use App\Domain\Learning\Models\Course;
 use App\Domain\Learning\Services\EnrolmentService;
@@ -162,7 +163,17 @@ class OrderFulfillmentService
     {
         $course = Course::findOrFail($item->itemable_id);
 
-        return $this->enrolments->enroll($order->user, $course, source: 'paid');
+        $enrolment = $this->enrolments->enroll($order->user, $course, source: 'paid');
+
+        // The payment and enrolment are done by now — a queue hiccup must not
+        // turn that into an error for the buyer.
+        try {
+            $order->user->notify(new CoursePurchasedNotification($course, $order->total_cents, $order->currency));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $enrolment;
     }
 
     private function fulfillMembership(Order $order, $item)

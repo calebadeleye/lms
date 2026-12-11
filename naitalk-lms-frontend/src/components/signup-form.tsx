@@ -41,7 +41,7 @@ export function SignupForm({ redirectTo }: { redirectTo: string }) {
       const body = await res.json().catch(() => null);
 
       if (!res.ok) {
-        setErrors(body?.errors ?? { email: ['Something went wrong. Please try again.'] });
+        setErrors(body?.errors ?? { email: ['We couldn\'t complete this right now. Please try again in a moment — if you\'ve already registered with this email, log in instead.'] });
         return;
       }
 
@@ -102,12 +102,12 @@ export function SignupForm({ redirectTo }: { redirectTo: string }) {
           id="password"
           type="password"
           required
-          minLength={10}
+          minLength={6}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className={inputClass}
         />
-        <p className="mt-1 text-xs text-neutral-400">At least 10 characters, with upper and lower case letters and a number.</p>
+        <p className="mt-1 text-xs text-neutral-400">At least 6 characters.</p>
         {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password[0]}</p>}
       </div>
       <div>

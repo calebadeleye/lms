@@ -9,7 +9,13 @@ import { EnrollButton } from '@/components/enroll-button';
 import { ShareButtons } from '@/components/share-buttons';
 import { formatPrice, type CourseDetail } from '@/lib/learning-types';
 
-export default async function CourseDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CourseDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ enrolled?: string }>;
+}) {
   const config = BRANDING;
 
   const { slug } = await params;
@@ -24,6 +30,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ s
   }
 
   const user = await getOptionalUser();
+  const justEnrolled = (await searchParams).enrolled === '1' && course.is_enrolled;
   const totalLessons = course.modules.reduce((sum, m) => sum + m.lessons.length, 0);
 
   return (
@@ -31,6 +38,12 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ s
       <SiteHeader tenantName={config.tenant.name} logoUrl={config.branding?.logo_url ?? null} isAuthenticated={user !== null} />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
+        {justEnrolled && (
+          <div role="status" className="mb-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+            <p className="font-semibold">Payment received — you&apos;re enrolled.</p>
+            <p className="mt-1">Open the first lesson in the course curriculum below to start.</p>
+          </div>
+        )}
         <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
           <div>
             <p className="text-xs font-medium text-[var(--brand-primary)]">{course.category?.name}</p>
@@ -63,7 +76,14 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ s
 
             <div className="mt-8">
               <h2 className="mb-3 text-lg font-semibold text-neutral-900">Course Curriculum</h2>
-              <CourseCurriculum modules={course.modules} isEnrolled={course.is_enrolled} />
+              <CourseCurriculum
+                modules={course.modules}
+                isEnrolled={course.is_enrolled}
+                courseId={course.id}
+                personalityTypeModuleId={course.personality_type_module_id}
+                personalityTypeOptions={course.personality_type_options}
+                myPersonalityType={course.my_personality_type}
+              />
             </div>
           </div>
 

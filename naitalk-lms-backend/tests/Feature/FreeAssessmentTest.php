@@ -31,7 +31,7 @@ it('saves the lead and emails the assessment and course links', function () {
 
         return $notifiable->routes['mail'] === ['ada@example.com' => 'Ada Obi']
             && $mail->viewData['firstName'] === 'Ada'
-            && $mail->viewData['assessmentLink'] === 'https://bit.ly/MySelfTest'
+            && $mail->viewData['assessmentLink'] === 'https://www.16personalities.com/free-personality-test'
             && str_ends_with($mail->viewData['courseLink'], '/courses/find-your-career-fit');
     });
 });
@@ -42,7 +42,7 @@ it('renders the email with both buttons', function () {
 
     expect($html)->toContain('Hello Ada,')
         ->toContain('TAKE YOUR FREE ASSESSMENT NOW')
-        ->toContain('https://bit.ly/MySelfTest')
+        ->toContain('https://www.16personalities.com/free-personality-test')
         ->toContain('ENROL IN OUR COURSE TODAY')
         ->toContain('/courses/find-your-career-fit')
         // The branded template: logo, hero photo and sign-off.
@@ -101,7 +101,7 @@ it('keeps the lead and returns the link when the email cannot be sent', function
     $this->postJson('/api/v1/assessment-leads', ['full_name' => 'Ada Obi', 'email' => 'ada@example.com'])
         ->assertCreated()
         ->assertJsonPath('data.email_sent', false)
-        ->assertJsonPath('data.assessment_url', 'https://bit.ly/MySelfTest');
+        ->assertJsonPath('data.assessment_url', 'https://www.16personalities.com/free-personality-test');
 
     expect(AssessmentLead::first()->email_sent_at)->toBeNull();
 });
